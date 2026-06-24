@@ -18,6 +18,12 @@ const toolsPtBr = {
   cidade(payload) {
     return payload?.cidade ?? "sem-cidade";
   },
+  async registrarLog(msg) {
+    return `log:${msg}`;
+  },
+  async salvarMemoria(chave, valor) {
+    return `saved:${chave}=${valor}`;
+  },
   falhar() {
     throw new Error("erro intencional");
   }
@@ -40,6 +46,9 @@ const toolsEn = {
   },
   city(payload) {
     return payload?.city ?? "no-city";
+  },
+  async saveMemory(key, value) {
+    return `saved:${key}=${value}`;
   }
 };
 
@@ -53,8 +62,13 @@ JSON bool: [[tipo:true]]
 JSON null: [[tipo:null]]
 Texto comum: [[tipo:Recife]]
 Múltiplos params texto: [[somar:'10', '20']]
+Silenciosa log: [[!registrarLog:usuario entrou]]
+Silenciosa memória: [[!salvarMemoria:nome,Caio]]
 Desconhecido: [[Naruto]]
-Erro de função: [[falhar]]`;
+Silenciosa desconhecida: [[!NaoExiste]]
+Erro de função: [[falhar]]
+
+Bem-vindo ao sistema.`;
 
 const textEn = `Today is [[date_now]]
 Weather: [[weather:Recife]]
@@ -65,7 +79,11 @@ JSON number: [[typeOf:123]]
 JSON bool: [[typeOf:true]]
 JSON null: [[typeOf:null]]
 Plain text: [[typeOf:Recife]]
-Unknown marker: [[Naruto]]`;
+Silent memory: [[!saveMemory:name,Caio]]
+Unknown marker: [[Naruto]]
+Silent unknown: [[!MissingTool]]
+
+Welcome.`;
 
 const resultadoPtBr = await executarTools(textoPtBr, toolsPtBr);
 const resultEn = await executeTools(textEn, toolsEn);

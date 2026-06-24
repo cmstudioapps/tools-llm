@@ -181,14 +181,17 @@ function findClosingMarker(input, startIndex) {
 
 function parseMarkerContent(content) {
   const colonIndex = content.indexOf(":");
-  const nomeFuncao = colonIndex === -1 ? content : content.slice(0, colonIndex);
+  const nomeBruto = colonIndex === -1 ? content : content.slice(0, colonIndex);
   const parametrosBrutos = colonIndex === -1 ? undefined : content.slice(colonIndex + 1);
+
+  const silenciosa = nomeBruto.startsWith("!");
+  const nomeFuncao = silenciosa ? nomeBruto.slice(1) : nomeBruto;
 
   if (!/^[a-zA-Z_$][\w$]*$/.test(nomeFuncao)) {
     return null;
   }
 
-  return { nomeFuncao, parametrosBrutos };
+  return { nomeFuncao, parametrosBrutos, silenciosa };
 }
 
 export async function executarTools(texto, tools = {}) {
@@ -219,7 +222,7 @@ export async function executarTools(texto, tools = {}) {
         continue;
       }
 
-      const { nomeFuncao, parametrosBrutos } = parsed;
+      const { nomeFuncao, parametrosBrutos, silenciosa } = parsed;
       const fn = tools?.[nomeFuncao];
 
       if (typeof fn !== "function") {
@@ -235,7 +238,9 @@ export async function executarTools(texto, tools = {}) {
 
       try {
         const valor = await fn(...args);
-        resultado += String(valor);
+        if (!silenciosa) {
+          resultado += String(valor);
+        }
       } catch {
         resultado += marcadorCompleto;
       }
