@@ -1,0 +1,27 @@
+{
+  "name": "tools-llm",
+  "version": "1.0.0",
+  "description": "Biblioteca minimalista para executar funções via marcadores em texto.",
+  "type": "module",
+  "main": "executarTools.js",
+  "exports": {
+    ".": "./executarTools.js"
+  },
+  "files": [
+    "executarTools.js",
+    "README.md"
+  ],
+  "keywords": [
+    "ai",
+    "tools",
+    "markers",
+    "parser",
+    "node",
+    "browser"
+  ],
+  "author": "caio multiversando",
+  "license": "MIT",
+  "scripts": {
+    "test:demo": "node demo-node.js"
+  }
+}
