@@ -20,6 +20,7 @@ Biblioteca/Library minimalista para executar funções de texto com marcadores i
 - Converte retorno automaticamente para string
 - Marcadores desconhecidos são preservados
 - Se a função lançar erro, o marcador é preservado
+- Detecta automaticamente quando um parâmetro é JSON válido
 
 ### Instalação
 
@@ -42,12 +43,16 @@ const tools = {
   },
   somar(a, b) {
     return Number(a) + Number(b);
+  },
+  processar(payload) {
+    return payload.cidade;
   }
 };
 
 const texto = `Hoje é [[data_agora]]
 Clima: [[clima:Recife]]
 Soma: [[somar:10,20]]
+JSON: [[processar:{"cidade":"Recife","temp":32}]]
 Favorito: [[Naruto]]`;
 
 const resultado = await executarTools(texto, tools);
@@ -57,6 +62,7 @@ console.log(resultado);
 Hoje é 24/06/2026
 Clima: 32°C
 Soma: 30
+JSON: Recife
 Favorito: [[Naruto]]
 */
 ```
@@ -83,6 +89,7 @@ Favorito: [[Naruto]]
 - Converts return values to string
 - Unknown markers are preserved
 - If a function throws, the marker is preserved
+- Automatically detects valid JSON parameters
 
 ### Installation
 
@@ -105,12 +112,16 @@ const tools = {
   },
   sum(a, b) {
     return Number(a) + Number(b);
+  },
+  process(payload) {
+    return payload.city;
   }
 };
 
 const text = `Today is [[date_now]]
 Weather: [[weather:Recife]]
 Sum: [[sum:10,20]]
+JSON: [[process:{"city":"Recife","temp":32}]]
 Favorite: [[Naruto]]`;
 
 const result = await executeTools(text, tools);
@@ -120,6 +131,7 @@ console.log(result);
 Today is 24/06/2026
 Weather: 32°C
 Sum: 30
+JSON: Recife
 Favorite: [[Naruto]]
 */
 ```
@@ -132,7 +144,9 @@ Favorite: [[Naruto]]
 
 ## Notas/Notes
 
-- Parâmetros/Parameters são sempre strings (split por vírgula e `trim`)
+- JSON válido vira objeto/array/valor nativo via `JSON.parse`
+- Texto comum continua string
+- Parâmetros com vírgulas internas em JSON são tratados corretamente
 - Compatível com Node.js e navegador (ESM)
 - Exports disponíveis:
   - `executarTools`
