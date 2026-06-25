@@ -256,5 +256,60 @@ export async function executarTools(texto, tools = {}) {
   return resultado;
 }
 
+export async function executeMutedTools(texto, tools = {}) {
+  const input = String(texto ?? "");
+  const resultados = [];
+  let i = 0;
+
+  while (i < input.length) {
+    if (input[i] === "[" && input[i + 1] === "[") {
+      const markerStart = i;
+      const contentStart = i + 2;
+      const closeStart = findClosingMarker(input, contentStart);
+
+      if (closeStart === -1) {
+        i += 1;
+        continue;
+      }
+
+      const markerEnd = closeStart + 2;
+      const content = input.slice(contentStart, closeStart);
+      const parsed = parseMarkerContent(content);
+
+      if (!parsed) {
+        i = markerEnd;
+        continue;
+      }
+
+      const { nomeFuncao, parametrosBrutos } = parsed;
+      const fn = tools?.[nomeFuncao];
+
+      if (typeof fn !== "function") {
+        i = markerEnd;
+        continue;
+      }
+
+      const args =
+        parametrosBrutos === undefined
+          ? []
+          : splitArgs(parametrosBrutos).map(parseArg);
+
+      try {
+        const valor = await fn(...args);
+        resultados.push({ tool: nomeFuncao, result: valor });
+      } catch {
+        // Ignora erros na execução silenciosa
+      }
+
+      i = markerEnd;
+      continue;
+    }
+
+    i += 1;
+  }
+
+  return resultados;
+}
+
 export const executeTools = executarTools;
 export default executarTools;

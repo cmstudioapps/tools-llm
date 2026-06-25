@@ -41,7 +41,7 @@ npm install tools-llm
 ### Uso (PT-BR)
 
 ```js
-import { executarTools } from "tools-llm";
+import { executarTools, executeMutedTools } from "tools-llm";
 // ou: import executarTools from "tools-llm";
 
 const tools = {
@@ -84,11 +84,24 @@ JSON: Recife
 
 Favorito: [[Naruto]]
 */
+
+const resultadoLista = await executeMutedTools(texto, tools);
+console.log(resultadoLista);
+/*
+[
+  { tool: "data_agora", result: "24/06/2026" },
+  { tool: "clima", result: "32°C" },
+  { tool: "somar", result: 30 },
+  { tool: "processar", result: "Recife" },
+  { tool: "registrarLog", result: "OK" }
+]
+*/
 ```
 
 ### API (PT-BR)
 
-- `await executarTools(texto, tools)`
+- `await executarTools(texto, tools)`: Retorna uma `String` com o texto modificado (marcadores substituídos pelos retornos das funções).
+- `await executeMutedTools(texto, tools)`: Executa as funções e retorna uma lista de objetos (`Array<{ tool: string, result: any }>`) com os resultados. Não substitui o texto original e ignora a restrição de "silencioso" (`!`).
 
 ---
 
@@ -129,7 +142,7 @@ npm install tools-llm
 ### Usage (EN)
 
 ```js
-import { executeTools } from "tools-llm";
+import { executeTools, executeMutedTools } from "tools-llm";
 // or: import executarTools from "tools-llm";
 
 const tools = {
@@ -172,11 +185,24 @@ JSON: Recife
 
 Favorite: [[Naruto]]
 */
+
+const resultList = await executeMutedTools(text, tools);
+console.log(resultList);
+/*
+[
+  { tool: "date_now", result: "24/06/2026" },
+  { tool: "weather", result: "32°C" },
+  { tool: "sum", result: 30 },
+  { tool: "process", result: "Recife" },
+  { tool: "saveMemory", result: "OK" }
+]
+*/
 ```
 
 ### API (EN)
 
-- `await executeTools(text, tools)` (alias de `executarTools`)
+- `await executeTools(text, tools)` (alias de `executarTools`): Returns a `String` with the text modified (markers replaced by the functions' return values).
+- `await executeMutedTools(text, tools)`: Executes the functions and returns an array of objects (`Array<{ tool: string, result: any }>`) with the results. It does not replace the original text and ignores the "silent" restriction (`!`).
 
 ---
 
@@ -189,4 +215,5 @@ Favorite: [[Naruto]]
 - Exports disponíveis:
   - `executarTools`
   - `executeTools`
+  - `executeMutedTools`
   - `default` (`executarTools`)
