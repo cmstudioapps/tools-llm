@@ -31,8 +31,10 @@ Modo silencioso (executa e remove marcador):
 - Marcadores desconhecidos são preservados (inclusive silenciosos)
 - Se a função lançar erro, o marcador é preservado
 - Detecta automaticamente quando um parâmetro é JSON válido
-- Se um parâmetro parecer JSON (iniciar com `{` ou `[`) e for mal formatado, lança um erro `MarkerJSONError`
-
+- Se um parâmetro parecer JSON (iniciar com `{` ou `[`) e for mal formatado, a biblioteca tenta **corrigi-lo automaticamente** (aspas simples, chaves sem aspas, trailing commas e quebras de linha literais).
+- Caso o JSON seja totalmente irrecuperável, lança um erro `MarkerJSONError` e o marcador original é preservado.
+- **Tolerância a erros de IA:** Aceita comandos com fechamentos ou aberturas truncadas (ex: `[[funcao:1]`, `[funcao:1]]`).
+- **Feedback inteligente:** `executeMutedTools` retorna um erro de `system` caso o texto não contenha nenhum comando válido executado com sucesso.
 ### Instalação
 
 ```bash
@@ -73,9 +75,9 @@ JSON: [[processar:{"cidade":"Recife","temp":32}]]
 
 Favorito: [[Naruto]]`;
 
-const resultado = await executarTools(texto, tools);
+const { text, history } = await executarTools(texto, tools);
 
-console.log(resultado);
+console.log(text);
 /*
 Hoje é 24/06/2026
 Clima: 32°C
@@ -86,7 +88,18 @@ JSON: Recife
 Favorito: [[Naruto]]
 */
 
-const { results, errors } = await executeMutedTools(texto, tools);
+console.log(history);
+/*
+[
+  { tool: "data_agora", args: [] },
+  { tool: "clima", args: ["Recife"] },
+  { tool: "somar", args: [10, 20] },
+  { tool: "processar", args: [{ cidade: "Recife", temp: 32 }] },
+  { tool: "registrarLog", args: ["usuario entrou"] }
+]
+*/
+
+const { results, errors, history: mutedHistory } = await executeMutedTools(texto, tools);
 console.log(results);
 /*
 [
@@ -102,10 +115,13 @@ console.log(errors);
 
 ### API (PT-BR)
 
-- `await executarTools(texto, tools)`: Retorna uma `String` com o texto modificado (marcadores substituídos pelos retornos das funções).
-- `await executeMutedTools(texto, tools)`: Executa as funções e retorna um objeto com `{ results, errors }`.
+- `await executarTools(texto, tools)`: Retorna um objeto `{ text, history }`.
+  - `text`: O texto final com os marcadores substituídos (ou removidos no modo silencioso).
+  - `history`: Lista das funções chamadas na ordem em que apareceram (`Array<{ tool: string, args: any[] }>`).
+- `await executeMutedTools(texto, tools)`: Executa as funções e retorna um objeto com `{ results, errors, history }`.
   - `results`: Lista de objetos com os retornos (`Array<{ tool: string, result: any }>`).
   - `errors`: Lista de erros capturados (`Array<{ tool: string, error: string }>`), ideal para feedback da IA.
+  - `history`: Lista das funções chamadas na ordem de execução (`Array<{ tool: string, args: any[] }>`).
 
 ---
 
@@ -136,8 +152,10 @@ Silent mode (executes and removes marker):
 - Unknown markers are preserved (including silent markers)
 - If a function throws, the marker is preserved
 - Automatically detects valid JSON parameters
-- If a parameter looks like JSON (starts with `{` or `[`) but is malformed, throws a `MarkerJSONError`
-
+- If a parameter looks like JSON (starts with `{` or `[`), the library attempts to **auto-fix common AI syntax errors** (single quotes, unquoted keys, trailing commas, and unescaped literal newlines).
+- If the JSON is completely malformed and unrecoverable, it throws a `MarkerJSONError` and preserves the marker.
+- **AI Error Tolerance:** Accepts commands with missing brackets (e.g., `[[function:1]`, `[function:1]]`).
+- **Smart Feedback:** `executeMutedTools` returns a `system` error if the text does not contain any valid and successfully executed commands.
 ### Installation
 
 ```bash
@@ -178,9 +196,9 @@ JSON: [[process:{"city":"Recife","temp":32}]]
 
 Favorite: [[Naruto]]`;
 
-const result = await executeTools(text, tools);
+const { text, history } = await executeTools(text, tools);
 
-console.log(result);
+console.log(text);
 /*
 Today is 24/06/2026
 Weather: 32°C
@@ -191,7 +209,18 @@ JSON: Recife
 Favorite: [[Naruto]]
 */
 
-const { results, errors } = await executeMutedTools(text, tools);
+console.log(history);
+/*
+[
+  { tool: "date_now", args: [] },
+  { tool: "weather", args: ["Recife"] },
+  { tool: "sum", args: [10, 20] },
+  { tool: "process", args: [{ city: "Recife", temp: 32 }] },
+  { tool: "saveMemory", args: ["name", "Caio"] }
+]
+*/
+
+const { results, errors, history: mutedHistory } = await executeMutedTools(text, tools);
 console.log(results);
 /*
 [
@@ -204,10 +233,15 @@ console.log(results);
 
 ### API (EN)
 
-- `await executeTools(text, tools)` (alias de `executarTools`): Returns a `String` with the text modified (markers replaced by the functions' return values).
-- `await executeMutedTools(text, tools)`: Executes the functions and returns an object containing `{ results, errors }`.
+### API (EN)
+
+- `await executeTools(text, tools)` (alias for `executarTools`): Returns an object containing `{ text, history }`.
+  - `text`: The final string with markers replaced by the functions' return values.
+  - `history`: Array of functions called in order (`Array<{ tool: string, args: any[] }>`).
+- `await executeMutedTools(text, tools)`: Executes the functions and returns an object containing `{ results, errors, history }`.
   - `results`: Array of objects (`Array<{ tool: string, result: any }>`) with successful execution results.
   - `errors`: Array of caught errors (`Array<{ tool: string, error: string }>`), useful for providing AI feedback.
+  - `history`: Array of functions called in order (`Array<{ tool: string, args: any[] }>`).
 
 ---
 
@@ -217,7 +251,8 @@ console.log(results);
 - JSON mal formatado (ex.: `{"cidade":Recife}`) lança `MarkerJSONError` em vez de virar string
 - Malformed JSON (e.g. `{"city":"Recife"}`) throws `MarkerJSONError` instead of becoming a string
 - Texto comum continua string
-- Parâmetros com vírgulas internas em JSON são tratados corretamente
+- Parâmetros com vírgulas internas em JSON são tratados corretamente.
+- A biblioteca possui heurísticas avançadas de auto-correção de JSON para contornar falhas comuns de formatação de LLMs.
 - Compatível com Node.js e navegador (ESM)
 - Exports disponíveis:
   - `executarTools`

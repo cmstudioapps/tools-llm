@@ -277,6 +277,7 @@ export async function executarTools(texto, tools = {}) {
   const input = String(texto ?? "");
   let resultado = "";
   let i = 0;
+  const history = [];
 
   while (i < input.length) {
     if (input[i] === "[") {
@@ -332,6 +333,8 @@ export async function executarTools(texto, tools = {}) {
         continue;
       }
 
+      history.push({ tool: nomeFuncao, args: args });
+
       try {
         const valor = await fn(...args);
         if (!silenciosa) {
@@ -349,13 +352,14 @@ export async function executarTools(texto, tools = {}) {
     i += 1;
   }
 
-  return resultado;
+  return { text: resultado, history };
 }
 
 export async function executeMutedTools(texto, tools = {}) {
   const input = String(texto ?? "");
   const results = [];
   const errors = [];
+  const history = [];
   let i = 0;
 
   while (i < input.length) {
@@ -407,6 +411,8 @@ export async function executeMutedTools(texto, tools = {}) {
         continue;
       }
 
+      history.push({ tool: nomeFuncao, args: args });
+
       try {
         const valor = await fn(...args);
         results.push({ tool: nomeFuncao, result: valor });
@@ -428,7 +434,7 @@ export async function executeMutedTools(texto, tools = {}) {
     });
   }
 
-  return { results, errors };
+  return { results, errors, history };
 }
 
 export const executeTools = executarTools;

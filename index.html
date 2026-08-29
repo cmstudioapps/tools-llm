@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>tools-llm | O Jeito Elegante de Conectar IA e Código</title>
+    <meta name="description" content="Biblioteca minimalista para executar funções via marcadores em texto. A alternativa perfeita ao tool calling nativo.">
+    <link rel="stylesheet" href="styles.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- PrismJS for Syntax Highlighting -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <!-- GSAP for Animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+</head>
+<body>
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <nav class="navbar">
+        <div class="logo">tools-llm</div>
+        <div class="nav-links">
+            <a href="#why">Por que usar?</a>
+            <a href="#when">Quando usar?</a>
+            <a href="#examples">Exemplos e Muted</a>
+            <a href="#install">Instalação</a>
+            <a href="https://github.com/caiomultiversando/tools-llm" target="_blank" class="btn-outline">GitHub</a>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <div class="hero-content">
+            <h1 class="reveal-text">A ponte mais simples entre <br> <span class="highlight">IA e Funções Reais.</span></h1>
+            <p class="hero-sub reveal-text delay-1">Execute funções através de marcações de texto inline. Pare de brigar com schemas JSON complexos e comece a focar no que importa.</p>
+            <div class="hero-buttons reveal-text delay-2">
+                <a href="#install" class="btn-primary">Começar agora</a>
+                <a href="#why" class="btn-secondary">Descubra a diferença</a>
+            </div>
+        </div>
+        <div class="hero-code reveal-text delay-3">
+            <div class="code-header">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+            </div>
+            <pre><code class="language-javascript">// Ao invés de um JSON Tooling complexo:
+"A temperatura em Recife é [[clima:Recife]]"
+
+// A biblioteca executa a função clima()
+// e substitui perfeitamente no texto:
+"A temperatura em Recife é 32°C"</code></pre>
+        </div>
+    </header>
+
+    <section id="why" class="section">
+        <div class="section-header">
+            <h2>Por que <span class="highlight">tools-llm?</span></h2>
+            <p>E não o Tool Calling nativo das IAs?</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="icon">📦</div>
+                <h3>Sem Schemas Complexos</h3>
+                <p>O <em>Tool Calling</em> nativo exige a criação de JSON schemas gigantescos e engessados. Com <strong>tools-llm</strong>, basta dizer para a IA: "Use [[funcao:parametro]]". Fim.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">🛡️</div>
+                <h3>Blindado Contra Alucinações</h3>
+                <p>LLMs frequentemente erram formatações JSON, quebrando sistemas inteiros. Nossa biblioteca possui um motor nativo de <strong>auto-correção</strong> que conserta quebras de linha literais, aspas erradas e colchetes ausentes automaticamente.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">⚡</div>
+                <h3>Streaming Perfeito</h3>
+                <p>Com tool calling nativo, a IA precisa parar de gerar texto para rodar a função. Com marcadores inline, você pode executar efeitos colaterais <em>no meio da frase</em> durante um stream.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">🌍</div>
+                <h3>Universal</h3>
+                <p>Funciona com <strong>qualquer IA</strong> do planeta, mesmo modelos menores (como Llama 3 8B) que não possuem suporte nativo a Tool Calling. É só texto!</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="when" class="section dark-section">
+        <div class="section-header">
+            <h2>Quando eu deveria usar?</h2>
+        </div>
+        <div class="timeline">
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <h3>Construção de Agentes Autônomos</h3>
+                    <p>Quando você precisa que a IA tome dezenas de pequenas decisões (como buscar arquivos ou ler dados) sem o overhead e a latência de ficar abrindo e fechando sessões de JSON API.</p>
+                </div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <h3>Chatbots Multicanais</h3>
+                    <p>Quando o mesmo prompt precisa rodar na OpenAI, Anthropic, Gemini e Llama. Abandone a documentação de Tool Calling de cada provedor: a marcação <code>[[funcao]]</code> funciona para todos.</p>
+                </div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                    <h3>Ações Silenciosas</h3>
+                    <p>Precisa que a IA salve o contexto no banco sem o usuário ver? O modo silencioso <code>[[!salvarLog:tudo certo]]</code> resolve isso de forma elegante, executando a função e evaporando do texto final.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="examples" class="section">
+        <div class="section-header">
+            <h2>Mão na massa</h2>
+            <p>Veja como é ridicularmente simples usar a biblioteca.</p>
+        </div>
+        
+        <div class="example-container">
+            <div class="example-box">
+                <h3>1. Modo Padrão (executarTools)</h3>
+                <p>Ideal para quando você quer que a função retorne um valor que será <strong>injetado diretamente no texto final</strong> que o usuário vai ler.</p>
+                <div class="code-block large-code">
+                    <div class="code-header">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                    </div>
+<pre><code class="language-javascript">import { executarTools } from "tools-llm";
+
+const tools = {
+  clima: (cidade) => cidade === "Recife" ? "32°C" : "25°C"
+};
+
+const textoDaIA = "A temperatura em Recife é [[clima:Recife]]!";
+
+const { text, history } = await executarTools(textoDaIA, tools);
+// Saída text: "A temperatura em Recife é 32°C!"
+// history: [ { tool: "clima", args: ["Recife"] } ]</code></pre>
+                </div>
+            </div>
+
+            <div class="example-box mt-4">
+                <h3>2. Modo Background (executeMutedTools)</h3>
+                <p>O <code>executeMutedTools</code> serve para quando você quer executar as funções <strong>em silêncio</strong>, sem substituir nada no texto. Ele devolve uma lista do que deu certo (<code>results</code>) e do que deu errado (<code>errors</code>), perfeito para você devolver para a IA e dizer "ei, você tentou usar a ferramenta X mas errou a sintaxe, tente novamente".</p>
+                <div class="code-block large-code">
+                    <div class="code-header">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                    </div>
+<pre><code class="language-javascript">import { executeMutedTools } from "tools-llm";
+
+const tools = {
+  processarDados: (json) => "Sucesso!"
+};
+
+const textoDaIA = "Aqui está: [[processarDados:{\"id\": 1}]]";
+
+const { results, errors, history } = await executeMutedTools(textoDaIA, tools);
+
+// history: [ { tool: "processarDados", args: [{"id": 1}] } ]
+// results: [ { tool: "processarDados", result: "Sucesso!" } ]
+// errors: [] (Se a IA errasse, o erro apareceria aqui)</code></pre>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="install" class="section dark-section">
+        <div class="section-header">
+            <h2>Pronto para começar?</h2>
+            <p>Integração em 2 minutos. Escolha seu ambiente.</p>
+        </div>
+        <div class="install-container">
+            <div class="install-box">
+                <h3>Backend (Node.js)</h3>
+                <p>Perfeito para APIs e servidores.</p>
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                    </div>
+                    <pre><code class="language-javascript">npm install tools-llm</code></pre>
+                </div>
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                    </div>
+                    <pre><code class="language-javascript">import { executarTools } from "tools-llm";</code></pre>
+                </div>
+            </div>
+            <div class="install-box">
+                <h3>Frontend (Navegador)</h3>
+                <p>Importação direta via CDN para React, Vue ou Vanilla.</p>
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                    </div>
+                    <pre><code class="language-javascript">import { executarTools } from "https://tools-llm.vercel.app/executarTools.js";</code></pre>
+                </div>
+                <p class="install-note">Dica: Use em tags <code>&lt;script type="module"&gt;</code>.</p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-content">
+            <div class="logo">tools-llm</div>
+            <p>Criado por caio multiversando</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
