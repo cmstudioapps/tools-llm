@@ -89,6 +89,45 @@ function splitArgs(raw) {
   return args;
 }
 
+export class MarkerJSONError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "MarkerJSONError";
+  }
+}
+
+function escapeNewlinesInStrings(str) {
+  let inString = false;
+  let escapeNext = false;
+  let result = "";
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (escapeNext) {
+      result += ch;
+      escapeNext = false;
+      continue;
+    }
+    if (ch === '\\') {
+      result += ch;
+      escapeNext = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      result += ch;
+      continue;
+    }
+    if (inString && (ch === '\n' || ch === '\r' || ch === '\t')) {
+      if (ch === '\n') result += '\\n';
+      else if (ch === '\r') result += '\\r';
+      else if (ch === '\t') result += '\\t';
+      continue;
+    }
+    result += ch;
+  }
+  return result;
+}
+
 function parseArg(value) {
   const trimmed = value.trim();
 
@@ -101,6 +140,35 @@ function parseArg(value) {
   try {
     return JSON.parse(trimmed);
   } catch {
+    if (
+      (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+      (trimmed.startsWith("[") && trimmed.endsWith("]"))
+    ) {
+      try {
+        let fixed = escapeNewlinesInStrings(trimmed);
+        
+        fixed = fixed
+          // 1. Aspas simples em chaves: {'chave': ...} -> {"chave": ...}
+          .replace(/([{,]\s*)'([^']+)'\s*:/g, '$1"$2":')
+          // 2. Chaves não cotadas: {chave: ...} -> {"chave": ...}
+          .replace(/([{,]\s*)([$a-zA-Z_][a-zA-Z0-9_$]*)\s*:/g, '$1"$2":')
+          // 3. Remove trailing commas: [1,2,] -> [1,2]
+          .replace(/,\s*([\]}])/g, "$1")
+          // 4. Aspas simples em valores de strings (objetos e arrays)
+          .replace(/(:\s*)'([^']*)'/g, '$1"$2"')
+          .replace(/([\[,]\s*)'([^']*)'/g, '$1"$2"');
+
+        return JSON.parse(fixed);
+      } catch {
+        throw new MarkerJSONError(
+          `JSON mal formatado no comando: ${trimmed}`
+        );
+      }
+    } else if (trimmed[0] === "{" || trimmed[0] === "[") {
+      throw new MarkerJSONError(
+        `JSON mal formatado no comando: ${trimmed}`
+      );
+    }
     return trimmed;
   }
 }
@@ -163,8 +231,19 @@ function findClosingMarker(input, startIndex) {
       continue;
     }
 
-    if (ch === "]" && next === "]" && braceDepth === 0 && bracketDepth === 0) {
-      return i;
+    if (ch === "]" && braceDepth === 0 && bracketDepth === 0) {
+      return {
+        closeStart: i,
+        closeEnd: next === "]" ? i + 2 : i + 1
+      };
+    }
+    
+    // Tolerate missing second closing bracket if we hit EOF and structures are closed
+    if (i === input.length - 1 && ch === "]" && braceDepth === 0 && bracketDepth === 0) {
+      return {
+        closeStart: i,
+        closeEnd: i + 1
+      };
     }
 
     if (ch === "]") {
@@ -176,7 +255,7 @@ function findClosingMarker(input, startIndex) {
     i += 1;
   }
 
-  return -1;
+  return null;
 }
 
 function parseMarkerContent(content) {
@@ -200,25 +279,35 @@ export async function executarTools(texto, tools = {}) {
   let i = 0;
 
   while (i < input.length) {
-    if (input[i] === "[" && input[i + 1] === "[") {
+    if (input[i] === "[") {
+      const isDoubleOpen = input[i + 1] === "[";
       const markerStart = i;
-      const contentStart = i + 2;
-      const closeStart = findClosingMarker(input, contentStart);
+      const contentStart = isDoubleOpen ? i + 2 : i + 1;
+      const closing = findClosingMarker(input, contentStart);
 
-      if (closeStart === -1) {
+      if (!closing) {
         resultado += input[i];
         i += 1;
         continue;
       }
 
-      const markerEnd = closeStart + 2;
-      const marcadorCompleto = input.slice(markerStart, markerEnd);
+      const { closeStart, closeEnd } = closing;
+      const isDoubleClose = (closeEnd - closeStart) >= 2;
+
+      // Rejeita [texto] normal se não tiver nenhum dos lados duplos
+      if (!isDoubleOpen && !isDoubleClose) {
+        resultado += input[i];
+        i += 1;
+        continue;
+      }
+
+      const marcadorCompleto = input.slice(markerStart, closeEnd);
       const content = input.slice(contentStart, closeStart);
       const parsed = parseMarkerContent(content);
 
       if (!parsed) {
         resultado += marcadorCompleto;
-        i = markerEnd;
+        i = closeEnd;
         continue;
       }
 
@@ -227,14 +316,21 @@ export async function executarTools(texto, tools = {}) {
 
       if (typeof fn !== "function") {
         resultado += marcadorCompleto;
-        i = markerEnd;
+        i = closeEnd;
         continue;
       }
 
-      const args =
-        parametrosBrutos === undefined
-          ? []
-          : splitArgs(parametrosBrutos).map(parseArg);
+      let args;
+      try {
+        args =
+          parametrosBrutos === undefined
+            ? []
+            : splitArgs(parametrosBrutos).map(parseArg);
+      } catch {
+        resultado += marcadorCompleto;
+        i = closeEnd;
+        continue;
+      }
 
       try {
         const valor = await fn(...args);
@@ -245,7 +341,7 @@ export async function executarTools(texto, tools = {}) {
         resultado += marcadorCompleto;
       }
 
-      i = markerEnd;
+      i = closeEnd;
       continue;
     }
 
@@ -258,26 +354,35 @@ export async function executarTools(texto, tools = {}) {
 
 export async function executeMutedTools(texto, tools = {}) {
   const input = String(texto ?? "");
-  const resultados = [];
+  const results = [];
+  const errors = [];
   let i = 0;
 
   while (i < input.length) {
-    if (input[i] === "[" && input[i + 1] === "[") {
+    if (input[i] === "[") {
+      const isDoubleOpen = input[i + 1] === "[";
       const markerStart = i;
-      const contentStart = i + 2;
-      const closeStart = findClosingMarker(input, contentStart);
+      const contentStart = isDoubleOpen ? i + 2 : i + 1;
+      const closing = findClosingMarker(input, contentStart);
 
-      if (closeStart === -1) {
+      if (!closing) {
         i += 1;
         continue;
       }
 
-      const markerEnd = closeStart + 2;
+      const { closeStart, closeEnd } = closing;
+      const isDoubleClose = (closeEnd - closeStart) >= 2;
+
+      if (!isDoubleOpen && !isDoubleClose) {
+        i += 1;
+        continue;
+      }
+
       const content = input.slice(contentStart, closeStart);
       const parsed = parseMarkerContent(content);
 
       if (!parsed) {
-        i = markerEnd;
+        i = closeEnd;
         continue;
       }
 
@@ -285,30 +390,45 @@ export async function executeMutedTools(texto, tools = {}) {
       const fn = tools?.[nomeFuncao];
 
       if (typeof fn !== "function") {
-        i = markerEnd;
+        errors.push({ tool: nomeFuncao, error: "Função não encontrada em tools" });
+        i = closeEnd;
         continue;
       }
 
-      const args =
-        parametrosBrutos === undefined
-          ? []
-          : splitArgs(parametrosBrutos).map(parseArg);
+      let args;
+      try {
+        args =
+          parametrosBrutos === undefined
+            ? []
+            : splitArgs(parametrosBrutos).map(parseArg);
+      } catch (err) {
+        errors.push({ tool: nomeFuncao, error: err.message || String(err) });
+        i = closeEnd;
+        continue;
+      }
 
       try {
         const valor = await fn(...args);
-        resultados.push({ tool: nomeFuncao, result: valor });
-      } catch {
-        // Ignora erros na execução silenciosa
+        results.push({ tool: nomeFuncao, result: valor });
+      } catch (err) {
+        errors.push({ tool: nomeFuncao, error: err.message || String(err) });
       }
 
-      i = markerEnd;
+      i = closeEnd;
       continue;
     }
 
     i += 1;
   }
 
-  return resultados;
+  if (results.length === 0) {
+    errors.push({
+      tool: "system",
+      error: "Nenhum comando válido foi encontrado no texto."
+    });
+  }
+
+  return { results, errors };
 }
 
 export const executeTools = executarTools;

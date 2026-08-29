@@ -98,3 +98,12 @@ console.log("\n=== EDGE CASES ===");
 console.log(await executarTools("", toolsPtBr));
 console.log(await executarTools(null, toolsPtBr));
 console.log(await executarTools(undefined, toolsPtBr));
+
+// JSON mal formatado
+console.log("\n=== JSON MAL FORMATADO ===");
+try {
+  await executarTools('[[cidade:{"cidade":Recife}]]', toolsPtBr);
+  console.log("não deveria chegar aqui");
+} catch (err) {
+  console.log(err.name + ":", err.message);
+}

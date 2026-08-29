@@ -31,6 +31,7 @@ Modo silencioso (executa e remove marcador):
 - Marcadores desconhecidos são preservados (inclusive silenciosos)
 - Se a função lançar erro, o marcador é preservado
 - Detecta automaticamente quando um parâmetro é JSON válido
+- Se um parâmetro parecer JSON (iniciar com `{` ou `[`) e for mal formatado, lança um erro `MarkerJSONError`
 
 ### Instalação
 
@@ -85,23 +86,26 @@ JSON: Recife
 Favorito: [[Naruto]]
 */
 
-const resultadoLista = await executeMutedTools(texto, tools);
-console.log(resultadoLista);
+const { results, errors } = await executeMutedTools(texto, tools);
+console.log(results);
 /*
 [
   { tool: "data_agora", result: "24/06/2026" },
   { tool: "clima", result: "32°C" },
-  { tool: "somar", result: 30 },
-  { tool: "processar", result: "Recife" },
-  { tool: "registrarLog", result: "OK" }
+  { tool: "somar", result: 30 }
 ]
 */
+
+console.log(errors);
+// [] (ou array de erros caso a IA tenha errado algo ou a função não exista)
 ```
 
 ### API (PT-BR)
 
 - `await executarTools(texto, tools)`: Retorna uma `String` com o texto modificado (marcadores substituídos pelos retornos das funções).
-- `await executeMutedTools(texto, tools)`: Executa as funções e retorna uma lista de objetos (`Array<{ tool: string, result: any }>`) com os resultados. Não substitui o texto original e ignora a restrição de "silencioso" (`!`).
+- `await executeMutedTools(texto, tools)`: Executa as funções e retorna um objeto com `{ results, errors }`.
+  - `results`: Lista de objetos com os retornos (`Array<{ tool: string, result: any }>`).
+  - `errors`: Lista de erros capturados (`Array<{ tool: string, error: string }>`), ideal para feedback da IA.
 
 ---
 
@@ -132,6 +136,7 @@ Silent mode (executes and removes marker):
 - Unknown markers are preserved (including silent markers)
 - If a function throws, the marker is preserved
 - Automatically detects valid JSON parameters
+- If a parameter looks like JSON (starts with `{` or `[`) but is malformed, throws a `MarkerJSONError`
 
 ### Installation
 
@@ -186,15 +191,13 @@ JSON: Recife
 Favorite: [[Naruto]]
 */
 
-const resultList = await executeMutedTools(text, tools);
-console.log(resultList);
+const { results, errors } = await executeMutedTools(text, tools);
+console.log(results);
 /*
 [
   { tool: "date_now", result: "24/06/2026" },
   { tool: "weather", result: "32°C" },
-  { tool: "sum", result: 30 },
-  { tool: "process", result: "Recife" },
-  { tool: "saveMemory", result: "OK" }
+  { tool: "sum", result: 30 }
 ]
 */
 ```
@@ -202,13 +205,17 @@ console.log(resultList);
 ### API (EN)
 
 - `await executeTools(text, tools)` (alias de `executarTools`): Returns a `String` with the text modified (markers replaced by the functions' return values).
-- `await executeMutedTools(text, tools)`: Executes the functions and returns an array of objects (`Array<{ tool: string, result: any }>`) with the results. It does not replace the original text and ignores the "silent" restriction (`!`).
+- `await executeMutedTools(text, tools)`: Executes the functions and returns an object containing `{ results, errors }`.
+  - `results`: Array of objects (`Array<{ tool: string, result: any }>`) with successful execution results.
+  - `errors`: Array of caught errors (`Array<{ tool: string, error: string }>`), useful for providing AI feedback.
 
 ---
 
 ## Notas/Notes
 
 - JSON válido vira objeto/array/valor nativo via `JSON.parse`
+- JSON mal formatado (ex.: `{"cidade":Recife}`) lança `MarkerJSONError` em vez de virar string
+- Malformed JSON (e.g. `{"city":"Recife"}`) throws `MarkerJSONError` instead of becoming a string
 - Texto comum continua string
 - Parâmetros com vírgulas internas em JSON são tratados corretamente
 - Compatível com Node.js e navegador (ESM)
@@ -216,4 +223,5 @@ console.log(resultList);
   - `executarTools`
   - `executeTools`
   - `executeMutedTools`
+  - `MarkerJSONError`
   - `default` (`executarTools`)
